@@ -168,7 +168,8 @@ src/
 - **Überspringen:** Beim Verteilen kann man direkt zu den Regeln springen, ohne dass alle ihre Rolle angesehen haben (zum Testen).
 - **Sounds (standardmäßig aus):** Sie werden live per Web Audio erzeugt, ohne Dateien und lizenzfrei. Stil: tiefe, unheimliche Glocken mit Hall. Sie spielen auch, wenn das iPhone auf lautlos steht.
   - Startklang beim Verteilen: Dröhnen je Theme + ferne Glockenschläge
-  - **„Nacht starten“:** 10 s Countdown, jede Sekunde ein Uhr-Ticken (die letzten 3 heller), dann eine schwere Totenglocke („Licht aus“). Der Bildschirm wird dabei schwarz.
+  - **„Nacht starten“:** 10 s Countdown, jede Sekunde ein leises, immer gleiches Uhr-Ticken (ab der 10), dann eine laute Geisterglocke mit zwei Schlägen („Licht aus“). Der Bildschirm wird dabei schwarz.
+- **Haptik:** Leichtes Feedback bei jedem Tipp, beim Halten/Aufdecken und bei jeder Countdown-Sekunde, kräftig bei „Licht aus“. Android über Vibration, iPhone (ab iOS 18) über einen Systemtrick.
   - Beim Aufdecken gibt es bewusst keinen Ton.
 - **Kein Vorlesen per Sprachausgabe:** Hat eher genervt; die Regelkarte liest der Spielleiter selbst vor.
 

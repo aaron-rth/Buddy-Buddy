@@ -5,6 +5,7 @@
    */
   import { store } from '../../lib/store.svelte';
   import { tick, gong } from '../../lib/sound';
+  import { haptic } from '../../lib/haptics';
   import type { Theme } from '../../themes/types';
   import Icon from '../icons/Icon.svelte';
 
@@ -19,17 +20,18 @@
     (navigator as Navigator & { wakeLock?: WakeLock }).wakeLock?.request('screen').then((l) => (lock = l)).catch(() => {});
     const sound = store.prefs.sound;
     let t = DISPERSE;
-    if (sound) tick(false);
+    if (sound) tick();
+    haptic('tap');
     const id = setInterval(() => {
       t--;
       left = t;
       if (t > 0) {
-        if (sound) tick(t % 2 === 1, t <= 3);
-        if (t <= 3) navigator.vibrate?.(40);
+        if (sound) tick();
+        haptic(t <= 3 ? 'heavy' : 'tap');
       } else {
         clearInterval(id);
         if (sound) gong();
-        navigator.vibrate?.(300);
+        haptic([400, 120, 400]);
         phase = 'night';
       }
     }, 1000);
@@ -43,7 +45,7 @@
 <div class="night" class:dark={phase !== 'disperse'} role="dialog" aria-modal="true" aria-label="Nacht">
   {#if phase === 'disperse'}
     <span class="label">Verteilt euch</span>
-    <span class="num display">{left}</span>
+    {#key left}<span class="num display">{left}</span>{/key}
     <p>Gleich geht das Licht aus.</p>
   {:else}
     <Icon name="moon" size={40} />
@@ -71,7 +73,7 @@
     animation: in 0.3s ease;
   }
   .night.dark { background: #000; color: #555; }
-  .num { font-size: 9rem; line-height: 1; color: var(--primary); font-variant-numeric: tabular-nums; }
+  .num { display: inline-block; padding: 0.1em 0.3em; font-size: 9rem; line-height: 1; color: var(--primary); font-variant-numeric: tabular-nums; }
   .big { font-size: 2rem; }
   .close { position: absolute; bottom: calc(20px + env(safe-area-inset-bottom)); width: auto; }
   .dark .close { color: #444; }
