@@ -16,6 +16,7 @@
       .sort((a, b) => b.wins - a.wins || b.games - a.games || a.name.localeCompare(b.name)),
   );
   let statsOpen = $state(false);
+  const anyBonus = $derived(stats.some((s) => s.bonus));
   let confirmReset = $state(false);
 </script>
 
@@ -47,7 +48,7 @@
 <Sheet open={statsOpen} title="Statistik" onclose={() => (statsOpen = false)}>
   <table>
     <thead>
-      <tr><th>Name</th><th>Spiele</th><th>Siege</th><th>{theme.terms.imposter}</th></tr>
+      <tr><th>Name</th><th>Spiele</th><th>Siege</th><th>{theme.terms.imposter}</th>{#if anyBonus}<th title="Sondergewinne als {theme.lovers.name}"><Icon name={theme.lovers.icon} size={16} /></th>{/if}</tr>
     </thead>
     <tbody>
       {#each stats as s, i (s.name)}
@@ -56,6 +57,7 @@
           <td>{s.games}</td>
           <td>{s.wins}</td>
           <td>{s.imposter}</td>
+          {#if anyBonus}<td>{s.bonus ?? 0}</td>{/if}
         </tr>
       {/each}
     </tbody>

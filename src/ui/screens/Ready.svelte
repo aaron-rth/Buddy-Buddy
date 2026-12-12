@@ -1,10 +1,10 @@
 <script lang="ts">
   import { store } from '../../lib/store.svelte';
   import { go } from '../../lib/router.svelte';
-  import { buildRuleCard, ruleCardSpeech } from '../../lib/rules';
+  import { buildRuleCard } from '../../lib/rules';
   import { themedRole } from '../../lib/text';
-  import { recordResult } from '../../lib/stats';
-  import { playStart } from '../../lib/sound';
+  import { recordResult, recordLoversBonus } from '../../lib/stats';
+  import { playStart, unlockAudio } from '../../lib/sound';
   import { distribute } from '../../core/distribute';
   import type { Winner } from '../../core/types';
   import type { Theme } from '../../themes/types';
@@ -22,9 +22,7 @@
   let resolve = $state(false);
   let confirmNew = $state(false);
   let night = $state(false);
-  let speaking = $state(false);
   let error = $state('');
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
   const TEAM_ORDER = { imposter: 0, neutral: 1, crew: 2 } as const;
   const resolved = $derived(
@@ -34,6 +32,8 @@
   );
   const hasJester = $derived(game.assignments.some((a) => a.roleId === 'jester'));
   const mixedLovers = $derived(game.assignments.some((a) => a.lover?.mixed));
+  const lovers = $derived(game.assignments.filter((a) => a.lover));
+  const bonusPossible = $derived(lovers.length === 2 && !mixedLovers);
   const winnerOpts = $derived(
     [
       { value: 'crew' as Winner, label: theme.terms.crews },
@@ -49,42 +49,25 @@
     game.winner = w;
   }
 
+  function toggleBonus() {
+    const on = !game.loversBonus;
+    recordLoversBonus(store.stats, game, on);
+    game.loversBonus = on;
+  }
+
   function newRound() {
     confirmNew = false;
-    stopSpeak();
     try {
       store.game = distribute($state.snapshot(game.config));
-      if (store.prefs.sound) playStart(theme);
+      if (store.prefs.sound) {
+        unlockAudio();
+        playStart(theme);
+      }
       go('deal');
     } catch (e) {
       error = (e as Error).message;
     }
   }
-
-  // ---- Vorlesen ----
-  function speak() {
-    if (!canSpeak) return;
-    if (speaking) return stopSpeak();
-    const synth = window.speechSynthesis;
-    synth.cancel();
-    const voice = synth.getVoices().find((v) => v.lang.startsWith('de'));
-    const parts = ruleCardSpeech(card);
-    speaking = true;
-    parts.forEach((text, i) => {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'de-DE';
-      u.rate = 0.95;
-      if (voice) u.voice = voice;
-      if (i === parts.length - 1) u.onend = () => (speaking = false);
-      u.onerror = () => (speaking = false);
-      synth.speak(u);
-    });
-  }
-  function stopSpeak() {
-    if (canSpeak) window.speechSynthesis.cancel();
-    speaking = false;
-  }
-  $effect(() => () => stopSpeak());
 </script>
 
 <main class="screen">
@@ -96,10 +79,13 @@
       <p class="intro">{card.intro}</p>
     </div>
     <div class="row tools">
-      <button class="btn" onclick={() => (night = true)}><Icon name="moon" /> Nacht starten</button>
-      {#if canSpeak}
-        <button class="btn" onclick={speak} aria-pressed={speaking}><Icon name={speaking ? 'stop' : 'speak'} /> {speaking ? 'Stopp' : 'Vorlesen'}</button>
-      {/if}
+      <button
+        class="btn"
+        onclick={() => {
+          if (store.prefs.sound) unlockAudio();
+          night = true;
+        }}><Icon name="moon" /> Nacht starten</button
+      >
     </div>
     {#each card.sections as s}
       <section class="panel">
@@ -126,7 +112,7 @@
 </main>
 
 {#if night}
-  <NightOverlay {theme} cooldown={game.config.cooldownOnNightStart ? game.config.killCooldown : 0} onclose={() => (night = false)} />
+  <NightOverlay {theme} onclose={() => (night = false)} />
 {/if}
 
 <Sheet open={resolve} title="Auflösung" onclose={() => (resolve = false)}>
@@ -149,6 +135,13 @@
         </button>
       {/each}
     </div>
+    {#if bonusPossible}
+      <button class="btn btn-small bonus" class:picked={game.loversBonus} aria-pressed={!!game.loversBonus} onclick={toggleBonus}>
+        <Icon name={game.loversBonus ? 'check' : theme.lovers.icon} size={18} />
+        Sondergewinn {theme.lovers.name}
+      </button>
+      <p class="muted hintline">{lovers.map((a) => a.name).join(' & ')} haben beide überlebt.</p>
+    {/if}
     {#if game.winner}<p class="muted saved"><Icon name="check" size={16} /> In der Statistik gespeichert.</p>{/if}
   </div>
 </Sheet>
@@ -193,5 +186,7 @@
   .wins { display: flex; flex-wrap: wrap; gap: 8px; }
   .wins .btn { flex: 1 1 40%; }
   .picked { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+  .bonus { margin-top: 4px; }
+  .hintline { font-size: 0.8rem; margin-top: -2px; }
   .saved { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
 </style>

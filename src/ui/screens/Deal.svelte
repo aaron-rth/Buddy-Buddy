@@ -17,6 +17,7 @@
   let again = $state(false);
   let seenNow = $state(false);
   let confirmAbort = $state(false);
+  let confirmSkip = $state(false);
 
   const game = $derived(store.game!);
   const seenCount = $derived(game.assignments.filter((a) => a.seen).length);
@@ -97,6 +98,9 @@
           </li>
         {/each}
       </ul>
+      {#if !allSeen}
+        <button class="btn btn-ghost skip" onclick={() => (confirmSkip = true)}>Überspringen <Icon name="next" size={18} /></button>
+      {/if}
     </div>
     {#if allSeen}
       <div class="footer">
@@ -165,7 +169,20 @@
   }}
 />
 
+<Confirm
+  open={confirmSkip}
+  title="Verteilung überspringen?"
+  text="Direkt zu den Regeln. {total - seenCount} Rollen sind noch nicht angesehen – sie lassen sich über „Verteilung fortsetzen“ auf der Startseite noch ansehen."
+  confirmLabel="Überspringen"
+  oncancel={() => (confirmSkip = false)}
+  onconfirm={() => {
+    confirmSkip = false;
+    go('ready');
+  }}
+/>
+
 <style>
+  .skip { min-height: 40px; width: auto; align-self: center; font-size: 0.85rem; opacity: 0.7; }
   .center { text-align: center; }
   .mid { justify-content: center; align-items: center; gap: 16px; }
   .progress { height: 6px; border-radius: 6px; background: var(--surface2); overflow: hidden; }

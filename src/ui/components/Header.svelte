@@ -1,12 +1,15 @@
 <script lang="ts">
   import Icon from '../icons/Icon.svelte';
   import { store } from '../../lib/store.svelte';
-  import { chime } from '../../lib/sound';
+  import { chime, unlockAudio } from '../../lib/sound';
   let { step = 0, onback }: { step?: number; onback?: () => void } = $props();
 
   function toggleSound() {
     store.prefs.sound = !store.prefs.sound;
-    if (store.prefs.sound) chime();
+    if (store.prefs.sound) {
+      unlockAudio();
+      chime();
+    }
   }
 </script>
 

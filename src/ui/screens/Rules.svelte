@@ -18,9 +18,11 @@
   import Confirm from '../components/Confirm.svelte';
   import Icon from '../icons/Icon.svelte';
   import Emblem from '../icons/Emblem.svelte';
+  import ThemeGrid from '../components/ThemeGrid.svelte';
   import { LOVERS_MIN } from '../../core/balance';
-  import { playStart } from '../../lib/sound';
+  import { playStart, unlockAudio } from '../../lib/sound';
   let { theme }: { theme: Theme } = $props();
+  let themeOpen = $state(false);
 
   const cfg = store.config;
   const a = $derived(analyze(cfg));
@@ -101,7 +103,10 @@
     confirmRedeal = false;
     try {
       store.game = distribute($state.snapshot(cfg) as GameConfig);
-      if (store.prefs.sound) playStart(theme);
+      if (store.prefs.sound) {
+        unlockAudio();
+        playStart(theme);
+      }
       go('deal');
     } catch (e) {
       dealError = (e as Error).message;
@@ -135,9 +140,16 @@
 <main class="screen">
   <Header step={3} onback={() => go('players')} />
   <div class="content">
-    <div>
-      <h1 class="display title">Regeln</h1>
-      <p class="subtitle">Vorschläge passen zu {n} Spielern.</p>
+    <div class="head">
+      <div>
+        <h1 class="display title">Regeln</h1>
+        <p class="subtitle">Vorschläge passen zu {n} Spielern.</p>
+      </div>
+      <button class="chip theme-btn" onclick={() => (themeOpen = true)} aria-label="Thema ändern: {theme.name}">
+        <Icon name={theme.roles.imposter?.icon ?? 'dagger'} size={16} />
+        {theme.name}
+        <Icon name="edit" size={14} />
+      </button>
     </div>
 
     <!-- Balance -->
@@ -286,6 +298,10 @@
   </div>
 </main>
 
+<Sheet open={themeOpen} title="Thema" onclose={() => (themeOpen = false)}>
+  <ThemeGrid compact />
+</Sheet>
+
 <Sheet open={editor.open} title={editor.isNew ? 'Eigene Rolle' : 'Rolle bearbeiten'} onclose={() => (editor.open = false)}>
   <input class="field" bind:value={editor.role.name} placeholder="Name, z. B. Bürgermeister" maxlength="24" aria-label="Rollenname" />
   <Segmented bind:value={editor.role.team} options={teamOpts} label="Team" />
@@ -304,6 +320,9 @@
 />
 
 <style>
+  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .theme-btn { margin-top: 6px; padding: 6px 12px; color: var(--text); cursor: pointer; flex: none; }
+  .theme-btn :global(svg) { color: var(--primary); }
   section { display: flex; flex-direction: column; gap: 12px; }
   .panel-title { margin-bottom: 0; flex-wrap: wrap; }
   .panel-title .chip { margin-left: auto; }

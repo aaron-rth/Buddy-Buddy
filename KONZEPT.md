@@ -163,12 +163,14 @@ src/
 ## 9. Extras
 
 - **Gespeicherte Gruppen:** Spielerlisten unter einem Namen (z. B. „WG“) speichern und mit einem Tipp laden
-- **Statistik:** Nach der Auflösung wird eingetragen, wer gewonnen hat. Pro Name werden Spiele, Siege und die Zahl der Imposter-Runden gespeichert.
-- **Vorlesen:** Die Regelkarte wird per Sprachausgabe des Browsers vorgelesen.
-- **Sounds (standardmäßig aus):** Sie werden live per Web Audio erzeugt, ohne Dateien und lizenzfrei.
-  - Mysteriöser Startklang beim Verteilen, je Theme anders
-  - **„Nacht starten“:** 10 s leises Ticken zum Verteilen, dann ein tiefer Gong („Licht aus“). Danach läuft die Kill-Sperre als Countdown und endet mit einem leisen Glockenton. Der Bildschirm wird dabei schwarz.
+- **Statistik:** Nach der Auflösung wird eingetragen, wer gewonnen hat. Pro Name werden Spiele, Siege und die Zahl der Imposter-Runden gespeichert. Hat ein Liebespaar beide überlebt, kann zusätzlich ein Sondergewinn eingetragen werden (eigene Spalte).
+- **Thema nachträglich ändern:** In den Regeln öffnet ein kleiner Button oben rechts die Themenauswahl.
+- **Überspringen:** Beim Verteilen kann man direkt zu den Regeln springen, ohne dass alle ihre Rolle angesehen haben (zum Testen).
+- **Sounds (standardmäßig aus):** Sie werden live per Web Audio erzeugt, ohne Dateien und lizenzfrei. Stil: tiefe, unheimliche Glocken mit Hall. Sie spielen auch, wenn das iPhone auf lautlos steht.
+  - Startklang beim Verteilen: Dröhnen je Theme + ferne Glockenschläge
+  - **„Nacht starten“:** 10 s Countdown, jede Sekunde ein Uhr-Ticken (die letzten 3 heller), dann eine schwere Totenglocke („Licht aus“). Der Bildschirm wird dabei schwarz.
   - Beim Aufdecken gibt es bewusst keinen Ton.
+- **Kein Vorlesen per Sprachausgabe:** Hat eher genervt; die Regelkarte liest der Spielleiter selbst vor.
 
 ## 10. Bewusst nicht eingebaut
 

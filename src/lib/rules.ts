@@ -147,13 +147,3 @@ export function buildRuleCard(game: Game, theme: Theme): { intro: string; sectio
 
   return { intro: t.intro, sections };
 }
-
-/** Reiner Text zum Vorlesen. */
-export function ruleCardSpeech(card: { intro: string; sections: RuleSection[] }): string[] {
-  const parts = [card.intro];
-  for (const s of card.sections) {
-    parts.push(`${s.title}.`);
-    for (const i of s.items) parts.push(`${i.label ? i.label + ': ' : ''}${i.text}`.replace(/×/g, ' mal ').replace(/–/g, ','));
-  }
-  return parts;
-}
