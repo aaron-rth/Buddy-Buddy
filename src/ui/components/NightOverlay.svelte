@@ -1,18 +1,17 @@
 <script lang="ts">
   /**
-   * „Nacht starten“: 10 s zum Verteilen (leises Ticken), dann Gong = Licht aus.
-   * Optional danach die Kill-Sperre als Countdown mit leisem Glockenton am Ende.
-   * Bildschirm bleibt dunkel, damit er im Haus nicht leuchtet.
+   * „Nacht starten“: 10 s zum Verteilen – jede Sekunde ein Uhr-Ticken –,
+   * dann Totenglocke = Licht aus. Bildschirm bleibt dunkel, damit er im Haus nicht leuchtet.
    */
   import { store } from '../../lib/store.svelte';
-  import { tick, gong, chime } from '../../lib/sound';
+  import { tick, gong } from '../../lib/sound';
   import type { Theme } from '../../themes/types';
   import Icon from '../icons/Icon.svelte';
 
-  let { theme, cooldown, onclose }: { theme: Theme; cooldown: number; onclose: () => void } = $props();
+  let { theme, onclose }: { theme: Theme; onclose: () => void } = $props();
 
   const DISPERSE = 10;
-  let phase = $state<'disperse' | 'lock' | 'night'>('disperse');
+  let phase = $state<'disperse' | 'night'>('disperse');
   let left = $state(DISPERSE);
 
   $effect(() => {
@@ -20,29 +19,18 @@
     (navigator as Navigator & { wakeLock?: WakeLock }).wakeLock?.request('screen').then((l) => (lock = l)).catch(() => {});
     const sound = store.prefs.sound;
     let t = DISPERSE;
-    let lockLeft = cooldown;
-    if (sound) tick();
+    if (sound) tick(false);
     const id = setInterval(() => {
-      if (phase === 'disperse') {
-        t--;
-        left = t;
-        if (t > 0) {
-          if (sound) tick(t <= 3);
-        } else {
-          if (sound) gong();
-          navigator.vibrate?.(200);
-          if (cooldown > 0) {
-            phase = 'lock';
-            left = lockLeft;
-          } else phase = 'night';
-        }
-      } else if (phase === 'lock') {
-        lockLeft--;
-        left = lockLeft;
-        if (lockLeft <= 0) {
-          if (sound) chime();
-          phase = 'night';
-        }
+      t--;
+      left = t;
+      if (t > 0) {
+        if (sound) tick(t % 2 === 1, t <= 3);
+        if (t <= 3) navigator.vibrate?.(40);
+      } else {
+        clearInterval(id);
+        if (sound) gong();
+        navigator.vibrate?.(300);
+        phase = 'night';
       }
     }, 1000);
     return () => {
@@ -57,10 +45,6 @@
     <span class="label">Verteilt euch</span>
     <span class="num display">{left}</span>
     <p>Gleich geht das Licht aus.</p>
-  {:else if phase === 'lock'}
-    <Icon name="moon" size={40} />
-    <p class="big display">Licht aus</p>
-    <p class="muted">Kill-Sperre: <b class="mono">{left}</b> s</p>
   {:else}
     <Icon name="moon" size={40} />
     <p class="big display">Die {theme.terms.night} läuft</p>
@@ -89,7 +73,6 @@
   .night.dark { background: #000; color: #555; }
   .num { font-size: 9rem; line-height: 1; color: var(--primary); font-variant-numeric: tabular-nums; }
   .big { font-size: 2rem; }
-  .mono { font-variant-numeric: tabular-nums; }
   .close { position: absolute; bottom: calc(20px + env(safe-area-inset-bottom)); width: auto; }
   .dark .close { color: #444; }
   @keyframes in { from { opacity: 0; } }

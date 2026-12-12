@@ -112,6 +112,8 @@ export interface PlayerStats {
   games: number;
   wins: number;
   imposter: number;
+  /** Sondergewinne als überlebendes Liebespaar */
+  bonus?: number;
 }
 
 export interface Game {
@@ -122,4 +124,5 @@ export interface Game {
   config: GameConfig;
   /** Ergebnis, sobald in der Auflösung eingetragen */
   winner?: Winner;
+  loversBonus?: boolean;
 }
