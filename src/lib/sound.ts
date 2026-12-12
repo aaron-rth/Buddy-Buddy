@@ -224,56 +224,68 @@ export function playStart(theme: Theme): void {
   ghost(c, master, base * 16 * 2 ** ((chord[2] ?? 7) / 12), t + 1, 3.8, 0.03);
 }
 
-/**
- * Uhr-Ticken für den Countdown: Tick und Tock abwechselnd, hölzern, gut hörbar.
- * `urgent` (letzte Sekunden) klingt heller und lauter.
- */
-export function tick(tock = false, urgent = false): void {
+/** Spielt erst, wenn der Kontext wirklich läuft (iOS startet ihn verzögert). */
+function whenRunning(fn: (c: AudioContext) => void): void {
   const c = ac();
   if (!c) return;
-  const t = c.currentTime + 0.01;
-  const master = out(c, urgent ? 1 : 0.85, 0.25);
-  // Klick: sehr kurzes Rauschen durch ein schmales Bandpassfilter
-  const noise = c.createBufferSource();
-  const nb = c.createBuffer(1, Math.floor(c.sampleRate * 0.03), c.sampleRate);
-  const nd = nb.getChannelData(0);
-  for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nd.length) ** 4;
-  noise.buffer = nb;
-  const bp = c.createBiquadFilter();
-  bp.type = 'bandpass';
-  bp.frequency.value = (tock ? 1700 : 2400) * (urgent ? 1.3 : 1);
-  bp.Q.value = 6;
-  noise.connect(bp).connect(master);
-  noise.start(t);
-  // hölzerner Korpus
-  const o = c.createOscillator();
-  const g = c.createGain();
-  o.type = 'triangle';
-  o.frequency.setValueAtTime((tock ? 520 : 760) * (urgent ? 1.25 : 1), t);
-  o.frequency.exponentialRampToValueAtTime(tock ? 300 : 420, t + 0.06);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(0.6, t + 0.003);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
-  o.connect(g).connect(master);
-  o.start(t);
-  o.stop(t + 0.1);
+  if (c.state === 'running') fn(c);
+  else
+    c.resume()
+      .then(() => fn(c))
+      .catch(() => {});
 }
 
-/** „Licht aus“: tiefe, schwere Totenglocke mit Geisterhauch. */
+let tickBuf: AudioBuffer | null = null;
+/** Ein fest gerenderter Tick → jeder klingt exakt gleich. */
+function tickBuffer(c: AudioContext): AudioBuffer {
+  if (tickBuf && tickBuf.sampleRate === c.sampleRate) return tickBuf;
+  const sr = c.sampleRate;
+  const len = Math.floor(sr * 0.09);
+  tickBuf = c.createBuffer(1, len, sr);
+  const d = tickBuf.getChannelData(0);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  for (let i = 0; i < len; i++) {
+    const t = i / sr;
+    // hölzerner Klick: zwei kurze Resonanzen + ein Hauch Rauschen
+    const body = Math.sin(2 * Math.PI * 1150 * t) * Math.exp(-t * 90) + 0.5 * Math.sin(2 * Math.PI * 2600 * t) * Math.exp(-t * 160);
+    const click = rnd() * Math.exp(-t * 900) * 0.6;
+    d[i] = (body + click) * 0.5;
+  }
+  return tickBuf;
+}
+
+/** Uhr-Ticken für den Countdown: leise, trocken und jedes Mal identisch. */
+export function tick(): void {
+  whenRunning((c) => {
+    const src = c.createBufferSource();
+    src.buffer = tickBuffer(c);
+    const g = c.createGain();
+    g.gain.value = 0.35;
+    src.connect(g).connect(bus(c));
+    src.start(c.currentTime + 0.01);
+  });
+}
+
+/**
+ * „Licht aus“: laute Geisterglocke. Zwei Schläge, Grundton so hoch, dass auch
+ * Handy-Lautsprecher ihn wiedergeben, dazu tiefer Körper und Geisterhauch.
+ */
 export function gong(): void {
-  const c = ac();
-  if (!c) return;
-  const t = c.currentTime + 0.02;
-  const master = out(c, 0.42, 0.9);
-  bell(c, master, 98, t, 9, 1);
-  bell(c, master, 49, t + 0.01, 7, 0.35);
-  ghost(c, master, 587, t + 0.8, 5, 0.035);
+  whenRunning((c) => {
+    const t = c.currentTime + 0.02;
+    const master = out(c, 1, 0.7);
+    bell(c, master, 233, t, 7, 1);
+    bell(c, master, 116.5, t, 6, 0.45);
+    bell(c, master, 233, t + 2.4, 6, 0.75);
+    ghost(c, master, 699, t + 0.6, 5.5, 0.06);
+  });
 }
 
 /** Kleine, helle Geisterglocke (z. B. Ton an). */
 export function chime(): void {
-  const c = ac();
-  if (!c) return;
-  const master = out(c, 0.3, 0.8);
-  bell(c, master, 523, c.currentTime + 0.02, 3, 0.45);
+  whenRunning((c) => {
+    const master = out(c, 0.3, 0.8);
+    bell(c, master, 523, c.currentTime + 0.02, 3, 0.45);
+  });
 }

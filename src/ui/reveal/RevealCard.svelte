@@ -8,6 +8,7 @@
   import type { Theme } from '../../themes/types';
   import type { ThemedRole } from '../../lib/text';
   import Icon from '../icons/Icon.svelte';
+  import { haptic } from '../../lib/haptics';
   import Emblem from '../icons/Emblem.svelte';
 
   let {
@@ -36,7 +37,7 @@
   function show() {
     if (pressed) return;
     pressed = true;
-    navigator.vibrate?.(15);
+    haptic('tap');
     seenTimer = setTimeout(onseen, 600);
     if (theme.reveal === 'terminal') startScramble();
   }

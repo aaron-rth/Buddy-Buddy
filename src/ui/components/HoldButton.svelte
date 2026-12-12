@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { haptic } from '../../lib/haptics';
   let {
     duration = 1200,
     onconfirm,
@@ -15,11 +16,12 @@
   function down(e: PointerEvent) {
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     start = performance.now();
+    haptic('tap');
     const tick = (t: number) => {
       progress = Math.min(1, (t - start) / duration);
       if (progress >= 1) {
         stop();
-        navigator.vibrate?.(30);
+        haptic('heavy');
         onconfirm();
         return;
       }
